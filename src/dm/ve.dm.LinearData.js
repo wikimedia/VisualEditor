@@ -1445,16 +1445,16 @@ ve.dm.LinearData.prototype.getWordRange = function ( offset ) {
  *
  * Calls remapInternalListIndexes() for each node.
  *
- * @param {Object.<string,number>} mapping Mapping from internal list indexes to internal list indexes
+ * @param {Object.<string,number>} listIndexMap Stable map from old to new listIndex
  * @param {ve.dm.InternalList} internalList Internal list the indexes are being mapped into.
  *  Used for refreshing attribute values that were computed with getNextUniqueNumber().
  */
-ve.dm.LinearData.prototype.remapInternalListIndexes = function ( mapping, internalList ) {
+ve.dm.LinearData.prototype.remapInternalListIndexes = function ( listIndexMap, internalList ) {
 	this.getRange().forEach( ( i ) => {
 		if ( this.isOpenElementData( i ) ) {
 			const nodeClass = ve.dm.nodeFactory.lookup( this.getType( i ) );
 			this.modifyData( i, ( item ) => {
-				nodeClass.static.remapInternalListIndexes( item, mapping, internalList );
+				nodeClass.static.remapInternalListIndexes( item, listIndexMap, internalList );
 			} );
 		}
 	} );

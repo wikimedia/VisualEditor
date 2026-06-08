@@ -203,7 +203,7 @@ QUnit.test( 'merge (one common element)', ( assert ) => {
 	const merge = internalList.merge( otherInternalList, 1 );
 	assert.deepEqual(
 		merge.mapping,
-		{ 0: 0, 1: 2 },
+		{ 1: 2 },
 		'One node will be mapped to an exisitng internal item'
 	);
 	assert.deepEqual(

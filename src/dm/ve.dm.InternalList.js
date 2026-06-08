@@ -377,11 +377,6 @@ ve.dm.InternalList.prototype.merge = function ( otherList, commonLength ) {
 		newItemRanges = [];
 	let nextListIndex = this.getItemNodeCount();
 
-	for ( let i = 0; i < commonLength; i++ ) {
-		// Identity
-		listIndexMap[ i ] = i;
-	}
-
 	const otherLength = otherList.getItemNodeCount();
 	for ( let i = commonLength; i < otherLength; i++ ) {
 		listIndexMap[ i ] = nextListIndex++;
