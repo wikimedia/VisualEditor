@@ -590,6 +590,7 @@ ve.ui.DebugBar.prototype.testSquasher = function () {
  * Destroy the debug bar
  */
 ve.ui.DebugBar.prototype.destroy = function () {
-	this.getSurface().getModel().disconnect();
+	this.getSurface().getModel().disconnect( this );
+	this.getSurface().getModel().getDocument().disconnect( this );
 	this.$element.remove();
 };
