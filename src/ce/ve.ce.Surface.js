@@ -431,12 +431,12 @@ ve.ce.Surface.prototype.getOffsetFromCoords = function ( x, y ) {
 		if ( doc.caretPositionFromPoint ) {
 			// Gecko
 			// http://dev.w3.org/csswg/cssom-view/#extensions-to-the-document-interface
-			const caretPosition = document.caretPositionFromPoint( x, y );
+			const caretPosition = doc.caretPositionFromPoint( x, y );
 			offset = ve.ce.getOffset( caretPosition.offsetNode, caretPosition.offset );
 		} else if ( doc.caretRangeFromPoint ) {
 			// Webkit
 			// http://www.w3.org/TR/2009/WD-cssom-view-20090804/
-			const range = document.caretRangeFromPoint( x, y );
+			const range = doc.caretRangeFromPoint( x, y );
 			offset = ve.ce.getOffset( range.startContainer, range.startOffset );
 		}
 		return offset;
@@ -653,6 +653,7 @@ ve.ce.Surface.prototype.onDocumentFocusInOut = function () {
  * Handle global focus change.
  */
 ve.ce.Surface.prototype.onFocusChange = function () {
+	const doc = this.getElementDocument();
 	const surfaceNodes = [
 		this.$attachedRootNode[ 0 ],
 		this.clipboardHandler.$element[ 0 ],
@@ -665,7 +666,7 @@ ve.ce.Surface.prototype.onFocusChange = function () {
 		true
 	) && OO.ui.contains(
 		surfaceNodes,
-		document.activeElement,
+		doc.activeElement,
 		true
 	);
 
@@ -678,7 +679,7 @@ ve.ce.Surface.prototype.onFocusChange = function () {
 			this.onDocumentFocus();
 		} else if ( !hasFocus && this.isFocused() ) {
 			this.onDocumentBlur();
-		} else if ( hasFocus && OO.ui.contains( this.$highlights[ 0 ], document.activeElement, true ) ) {
+		} else if ( hasFocus && OO.ui.contains( this.$highlights[ 0 ], doc.activeElement, true ) ) {
 			// Focus ended up in the highlight, e.g. by click on an already visible highlight.
 			// Move the cursor back to clipboard handler as we do when focusableNode initially selected.
 			// Without this, arrow key navigation from the focusable node would stop working.
@@ -1125,8 +1126,9 @@ ve.ce.Surface.prototype.onDocumentKeyDown = function ( e ) {
 	) {
 		// Manually move focus to the next/previous focusable element (T341687)
 		const surfaceNode = this.$element[ 0 ];
-		const treeWalker = document.createTreeWalker(
-			document.body,
+		const doc = this.getElementDocument();
+		const treeWalker = doc.createTreeWalker(
+			doc.body,
 			NodeFilter.SHOW_ELEMENT,
 			( n ) => {
 				if ( surfaceNode.contains( n ) ) {
