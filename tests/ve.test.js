@@ -960,6 +960,17 @@ QUnit.test( 've.minimizeRects', ( assert ) => {
 				// Vertically adjacent
 				[ 0, 400, 100, 300 ]
 			]
+		},
+		{
+			rects: [
+				[ 0, 0, 10, 10 ],
+				[ 50, 0, 10, 10 ],
+				// Contains both previous rects
+				[ 0, 0, 100, 100 ]
+			],
+			expected: [
+				[ 0, 0, 100, 100 ]
+			]
 		}
 	];
 

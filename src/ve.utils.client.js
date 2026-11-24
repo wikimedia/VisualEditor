@@ -201,7 +201,7 @@ ve.minimizeRects = function ( rects, allowedErrorOffset = 3 ) {
 				minimalRects.splice( i, 1 );
 				i--;
 				il--;
-				break;
+				continue;
 			}
 			// Rect is horizontally adjacent to an existing rect, merge
 			if (
