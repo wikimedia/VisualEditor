@@ -385,6 +385,7 @@ ve.ce.Surface.prototype.destroy = function () {
 	// Disconnect DOM events on the document
 	this.$document.off( 'focusin focusout', this.onDocumentFocusInOutHandler );
 	this.$document.off( 'mousedown', this.debounceFocusChange );
+	this.$document.off( 'mouseup', this.onDocumentMouseUpHandler );
 	this.$document.off( 'selectionchange', this.onDocumentSelectionChangeHandler );
 
 	if ( this.model.synchronizer ) {
