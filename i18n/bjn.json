@@ -28,6 +28,7 @@
 	"visualeditor-annotationbutton-underline-tooltip": "Garis bawah",
 	"visualeditor-changedesc-align": "Panjajaran baubah matan $1 manjadi $2",
 	"visualeditor-changedesc-changed": "$1 baubah matan $2 manjadi $3",
+	"visualeditor-changedesc-changed-diff": "$1 diubah: $2",
 	"visualeditor-changedesc-comment": "Kumintar baubah matan $1 manjadi $2",
 	"visualeditor-changedesc-direction": "Pamaksaan ampah baubah matan $1 manjadi $2",
 	"visualeditor-changedesc-image-size": "Ukuran baubah matan $1 manjadi $2",
@@ -66,7 +67,7 @@
 	"visualeditor-dialog-action-cancel": "Pasah",
 	"visualeditor-dialog-action-done": "Tuntung",
 	"visualeditor-dialog-action-goback": "Bulik",
-	"visualeditor-dialog-action-insert": "Sisipakan",
+	"visualeditor-dialog-action-insert": "Sulapitakan",
 	"visualeditor-dialog-command-help-title": "Antasan papan picikan",
 	"visualeditor-dialog-language-auto-direction": "Utumatis",
 	"visualeditor-dialog-language-search-title": "Pilih basa",
@@ -117,8 +118,9 @@
 	"visualeditor-shortcuts-dialog": "Kandali lalungkang",
 	"visualeditor-shortcuts-formatting": "Format paragrap",
 	"visualeditor-shortcuts-history": "Riwayat",
-	"visualeditor-shortcuts-insert": "Sisipakan",
+	"visualeditor-shortcuts-insert": "Sulapitakan",
 	"visualeditor-shortcuts-other": "Lainnya",
 	"visualeditor-shortcuts-sequence-notice": "Katik",
-	"visualeditor-shortcuts-text-style": "Gaya téks"
+	"visualeditor-shortcuts-text-style": "Gaya téks",
+	"visualeditor-toolbar-insert": "Sulapitakan"
 }
