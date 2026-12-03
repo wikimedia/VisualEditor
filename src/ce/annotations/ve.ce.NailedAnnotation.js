@@ -49,6 +49,10 @@ ve.ce.NailedAnnotation.static.makeNail = function ( type ) {
 	// * ve-ce-nail-post-open
 	// * ve-ce-nail-post-close
 	nail.className = 've-ce-nail ve-ce-nail-' + type + ( ve.inputDebug ? ' ve-ce-nail-debug' : '' );
+	// Nails only exist to give the browser extra cursor positions, so don't expose
+	// them to screen readers as unnamed images (T447059, as for chimeras: T245319)
+	nail.setAttribute( 'role', 'none' );
+	nail.setAttribute( 'alt', '' );
 	return nail;
 };
 

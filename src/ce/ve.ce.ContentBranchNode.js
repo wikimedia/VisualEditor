@@ -363,6 +363,12 @@ ve.ce.ContentBranchNode.prototype.getRenderedContents = function () {
 				const postUnicorn = doc.createElement( 'img' );
 				preUnicorn.className = 've-ce-unicorn ve-ce-pre-unicorn';
 				postUnicorn.className = 've-ce-unicorn ve-ce-post-unicorn';
+				// Like nails, unicorns only exist to hold the cursor, so don't expose
+				// them to screen readers as unnamed images (T447059)
+				preUnicorn.setAttribute( 'role', 'none' );
+				preUnicorn.setAttribute( 'alt', '' );
+				postUnicorn.setAttribute( 'role', 'none' );
+				postUnicorn.setAttribute( 'alt', '' );
 				$( preUnicorn ).data( 'modelOffset', ( this.getOffset() + 1 + i ) );
 				$( postUnicorn ).data( 'modelOffset', ( this.getOffset() + 1 + i ) );
 				if ( ve.inputDebug ) {
