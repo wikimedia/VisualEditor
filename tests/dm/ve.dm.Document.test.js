@@ -1628,4 +1628,22 @@ QUnit.test( 'getContentRuns', ( assert ) => {
 		[ [ 56, 57, 'l' ], [ 59, 60, 'm' ] ],
 		'range that starts on the last character of a subroot'
 	);
+	assert.deepEqual(
+		doc.getContentRuns( new ve.Range( 10, 11 ) ).map( serialize ),
+		[ [ 10, 11, 'd' ] ],
+		'range inside a later subroot'
+	);
+	assert.deepEqual(
+		doc.getContentRuns( new ve.Range( 4, 4 ) ).map( serialize ),
+		[],
+		'collapsed range'
+	);
+
+	// The subroot offsets are cached, so make sure a transaction invalidates them
+	doc.commit( ve.dm.TransactionBuilder.static.newFromInsertion( doc, 1, [ 'x', 'y' ] ) );
+	assert.deepEqual(
+		doc.getContentRuns( new ve.Range( 12, 13 ) ).map( serialize ),
+		[ [ 12, 13, 'd' ] ],
+		'range inside a later subroot, after a transaction'
+	);
 } );

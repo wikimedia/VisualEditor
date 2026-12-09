@@ -1714,16 +1714,30 @@ ve.dm.Document.prototype.findText = function ( query, options = {} ) {
 ve.dm.Document.prototype.getContentRuns = function ( range ) {
 	// Collect contentRuns one subroot at a time (caching per subroot)
 	const root = this.getDocumentNode();
-	const subRootOffsets = root.getSubrootOffsets();
+	// Same cache key as ve.dm.Node#getOffset, so the two share one calculation
+	const subRootOffsets = this.getOrInsertCachedData(
+		() => root.getSubrootOffsets(),
+		'subrootOffsets'
+	);
+	const subRoots = root.children;
+	// Find the first subroot that ends after range.start. A small range
+	// (e.g. a recheck of one match) then does not walk the whole document.
+	const firstIndex = ve.binarySearch(
+		subRoots,
+		( subRoot ) => subRootOffsets.get( subRoot ) + subRoot.getOuterLength() <= range.start ? 1 : -1,
+		true
+	);
 	const contentRuns = [];
-	subRootOffsets.forEach( ( offset, subRoot ) => {
+	for ( let i = firstIndex; i < subRoots.length; i++ ) {
+		const subRoot = subRoots[ i ];
+		const offset = subRootOffsets.get( subRoot );
+		if ( offset >= range.end ) {
+			break;
+		}
 		if ( !( subRoot instanceof ve.dm.BranchNode ) ) {
-			return;
+			continue;
 		}
 		const subRootRange = new ve.Range( offset, offset + subRoot.getOuterLength() );
-		if ( !range.overlapsRange( subRootRange ) ) {
-			return;
-		}
 		const interior = range.containsRange( subRootRange );
 		const nodeRuns = this.getOrInsertCachedData(
 			subRoot,
@@ -1751,7 +1765,7 @@ ve.dm.Document.prototype.getContentRuns = function ( range ) {
 				contentRuns.push( { range: nodeRange, text } );
 			} );
 		}
-	} );
+	}
 	return contentRuns;
 };
 
