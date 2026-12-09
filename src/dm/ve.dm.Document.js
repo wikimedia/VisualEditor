@@ -1720,7 +1720,7 @@ ve.dm.Document.prototype.getContentRuns = function ( range ) {
 		if ( !( subRoot instanceof ve.dm.BranchNode ) ) {
 			return;
 		}
-		const subRootRange = new ve.Range( offset, offset + subRoot.getLength() );
+		const subRootRange = new ve.Range( offset, offset + subRoot.getOuterLength() );
 		if ( !range.overlapsRange( subRootRange ) ) {
 			return;
 		}

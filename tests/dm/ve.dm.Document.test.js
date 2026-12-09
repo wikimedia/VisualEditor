@@ -1623,4 +1623,9 @@ QUnit.test( 'getContentRuns', ( assert ) => {
 		[ 29, 30, 'g' ],
 		[ 38, 40, 'h\uFFFC' ]
 	], 'sliced document' );
+	assert.deepEqual(
+		doc.getContentRuns( new ve.Range( 56, 60 ) ).map( serialize ),
+		[ [ 56, 57, 'l' ], [ 59, 60, 'm' ] ],
+		'range that starts on the last character of a subroot'
+	);
 } );
