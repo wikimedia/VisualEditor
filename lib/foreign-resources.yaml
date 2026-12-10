@@ -6,6 +6,8 @@
 #
 # To update an npm library:
 #   npm run foreign-resources upgrade <name> [<version>]   # Default: latest
+#   npm run foreign-resources upgrade all                  # Each npm library to latest non-major
+#   npm run foreign-resources outdated                     # List available npm upgrades
 #
 # To add or update another library:
 # 1. Set `src` (and `version`). For npm packages use the registry tarball, and copy

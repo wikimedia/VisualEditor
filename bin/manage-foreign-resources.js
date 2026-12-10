@@ -6,8 +6,13 @@
  *
  * Usage: node bin/manage-foreign-resources.js <update|verify|make-sri> [<module>|all] [--verbose]
  *        node bin/manage-foreign-resources.js upgrade <module> [<version>] [--verbose]
+ *        node bin/manage-foreign-resources.js upgrade all [--verbose]
+ *        node bin/manage-foreign-resources.js outdated [<module>|all] [--verbose]
  *
  * `upgrade` sets an npm tarball module to the given (default: latest) version, then updates it.
+ * `upgrade all` sets each npm tarball module to its latest version in the caret (^) range of the
+ * current one, then updates the changed ones. Use `upgrade <module>` for a major upgrade.
+ * `outdated` lists npm tarball modules that have a newer version, and changes nothing.
  */
 
 /* eslint-disable security/detect-non-literal-fs-filename */
@@ -26,7 +31,7 @@ const LIB_DIR = path.resolve( __dirname, '../lib' );
 const REGISTRY_FILE = path.join( LIB_DIR, 'foreign-resources.yaml' );
 const CACHE_DIR = path.join( process.env.XDG_CACHE_HOME || path.join( os.homedir(), '.cache' ), 'visualeditor-foreign-resources' );
 const DEFAULT_ALGO = 'sha384';
-const ACTIONS = [ 'update', 'verify', 'make-sri', 'upgrade' ];
+const ACTIONS = [ 'update', 'verify', 'make-sri', 'upgrade', 'outdated' ];
 const TYPES = [ 'file', 'multi-file', 'tar', 'zip', 'doc-only' ];
 
 const args = process.argv.slice( 2 ).filter( ( a ) => !a.startsWith( '--' ) );
@@ -197,26 +202,108 @@ async function handleTypeArchive( moduleName, destDir, info, tmpParentDir ) {
 }
 
 /**
+ * @param {Object} [info] Module registry entry
+ * @return {string|null} npm package name, or null if the module is not an npm tarball
+ */
+function getNpmPackageName( info ) {
+	const match = info && info.type === 'tar' && ( info.src || '' ).match( /^https:\/\/registry\.npmjs\.org\/(.+)\/-\// );
+	return match ? match[ 1 ] : null;
+}
+
+/**
+ * @param {string} version
+ * @return {number[]|null} [ major, minor, patch ], or null for a prerelease or non-semver version
+ */
+function parseVersion( version ) {
+	const match = version.match( /^(\d+)\.(\d+)\.(\d+)$/ );
+	return match ? match.slice( 1 ).map( Number ) : null;
+}
+
+function compareVersions( a, b ) {
+	const x = parseVersion( a );
+	const y = parseVersion( b );
+	return x[ 0 ] - y[ 0 ] || x[ 1 ] - y[ 1 ] || x[ 2 ] - y[ 2 ];
+}
+
+/**
+ * Test if a version is in the caret (^) range of another, as npm defines it.
+ *
+ * @param {string} fromVersion
+ * @param {string} toVersion
+ * @return {boolean}
+ */
+function isCompatible( fromVersion, toVersion ) {
+	const from = parseVersion( fromVersion );
+	const to = parseVersion( toVersion );
+	if ( !from || !to ) {
+		return false;
+	}
+	// The parts up to and including the first non-zero part must match
+	const fixedCount = from.findIndex( ( n ) => n !== 0 ) + 1 || 3;
+	return from.slice( 0, fixedCount ).every( ( n, i ) => n === to[ i ] );
+}
+
+async function fetchJson( url, headers ) {
+	// eslint-disable-next-line n/no-unsupported-features/node-builtins
+	const response = await fetch( url, { headers } );
+	if ( response.status !== 200 ) {
+		throw new Error( `Unexpected HTTP ${ response.status } response from ${ url }` );
+	}
+	return response.json();
+}
+
+/**
+ * @param {string} packageName
+ * @param {string} [version] Defaults to latest
+ * @return {Promise<Object>} Package metadata from the npm registry
+ */
+function fetchNpmPackage( packageName, version ) {
+	return fetchJson( `https://registry.npmjs.org/${ packageName }/${ version || 'latest' }` );
+}
+
+/**
+ * @param {string} packageName
+ * @return {Promise<Object>} Latest version, and all published versions
+ */
+async function fetchNpmVersions( packageName ) {
+	const packument = await fetchJson(
+		`https://registry.npmjs.org/${ packageName }`,
+		{ Accept: 'application/vnd.npm.install-v1+json' }
+	);
+	return { latest: packument[ 'dist-tags' ].latest, versions: Object.keys( packument.versions ) };
+}
+
+/**
+ * @param {string[]} versions
+ * @param {string} currentVersion
+ * @return {string} Highest version in the caret range of currentVersion, or currentVersion
+ */
+function getLatestCompatibleVersion( versions, currentVersion ) {
+	return versions.filter( ( v ) => isCompatible( currentVersion, v ) ).sort( compareVersions ).pop() ||
+		currentVersion;
+}
+
+/**
  * Point an npm tarball module at a new version, editing the registry text to keep comments.
  *
  * @param {Object} registry
  * @param {string} moduleName
  * @param {string} [version] Defaults to latest
+ * @return {Promise<boolean>} The version changed
  */
 async function upgrade( registry, moduleName, version ) {
 	const info = registry[ moduleName ];
-	const match = info && info.type === 'tar' && ( info.src || '' ).match( /^https:\/\/registry\.npmjs\.org\/(.+)\/-\// );
-	if ( !match ) {
+	const packageName = getNpmPackageName( info );
+	if ( !packageName ) {
 		throw new Error( `Module '${ moduleName }' is not an npm tarball; edit lib/foreign-resources.yaml by hand.` );
 	}
-	const url = `https://registry.npmjs.org/${ match[ 1 ] }/${ version || 'latest' }`;
-	// eslint-disable-next-line n/no-unsupported-features/node-builtins
-	const response = await fetch( url );
-	if ( response.status !== 200 ) {
-		throw new Error( `Unexpected HTTP ${ response.status } response from ${ url }` );
+	const currentVersion = String( info.version );
+	const pkg = await fetchNpmPackage( packageName, version );
+	if ( pkg.version === currentVersion ) {
+		verbose( `... ${ moduleName } is already at ${ currentVersion }` );
+		return false;
 	}
-	const pkg = await response.json();
-	process.stdout.write( `... ${ moduleName }: ${ info.version } -> ${ pkg.version }\n` );
+	process.stdout.write( `... ${ moduleName }: ${ currentVersion } -> ${ pkg.version }\n` );
 
 	const lines = fs.readFileSync( REGISTRY_FILE, 'utf8' ).split( '\n' );
 	const values = { version: pkg.version, src: pkg.dist.tarball, integrity: pkg.dist.integrity };
@@ -227,26 +314,94 @@ async function upgrade( registry, moduleName, version ) {
 		}
 	}
 	fs.writeFileSync( REGISTRY_FILE, lines.join( '\n' ) );
+	return true;
+}
+
+/**
+ * List npm tarball modules that have a newer version.
+ *
+ * @param {Object} modules Module registry entries, keyed by name
+ */
+async function listOutdated( modules ) {
+	const npmModuleNames = Object.keys( modules ).filter( ( name ) => {
+		if ( !getNpmPackageName( modules[ name ] ) ) {
+			verbose( `... ${ name } is not an npm tarball, skipping.` );
+			return false;
+		}
+		return true;
+	} );
+	const npmVersions = await Promise.all( npmModuleNames.map(
+		( name ) => fetchNpmVersions( getNpmPackageName( modules[ name ] ) )
+	) );
+	let hasOutdated = false;
+	npmModuleNames.forEach( ( name, i ) => {
+		const currentVersion = String( modules[ name ].version );
+		const { latest, versions } = npmVersions[ i ];
+		const targets = [];
+		const compatibleVersion = getLatestCompatibleVersion( versions, currentVersion );
+		if ( compatibleVersion !== currentVersion ) {
+			targets.push( compatibleVersion );
+		}
+		if ( latest !== currentVersion && latest !== compatibleVersion ) {
+			targets.push( latest + ( isCompatible( currentVersion, latest ) ? '' : ' (major)' ) );
+		}
+		if ( targets.length ) {
+			process.stdout.write( `${ name }: ${ currentVersion } -> ${ targets.join( ', ' ) }\n` );
+			hasOutdated = true;
+		}
+	} );
+	if ( !hasOutdated ) {
+		process.stdout.write( `${ moduleArg === 'all' ? 'All npm modules are' : moduleArg + ' is' } up to date.\n` );
+	}
 }
 
 async function main() {
-	if ( !ACTIONS.includes( action ) || ( action === 'upgrade' && moduleArg === 'all' ) ) {
+	if ( !ACTIONS.includes( action ) || ( action === 'upgrade' && moduleArg === 'all' && args[ 2 ] ) ) {
 		process.stderr.write( `Usage: ${ path.basename( __filename ) } <${ ACTIONS.join( '|' ) }> [<module>|all] [--verbose]\n` );
 		return false;
 	}
+	let upgradedModuleNames;
 	if ( action === 'upgrade' ) {
-		await upgrade( yaml.load( fs.readFileSync( REGISTRY_FILE, 'utf8' ) ), moduleArg, args[ 2 ] );
+		const oldRegistry = yaml.load( fs.readFileSync( REGISTRY_FILE, 'utf8' ) );
+		if ( moduleArg === 'all' ) {
+			upgradedModuleNames = [];
+			for ( const [ moduleName, info ] of Object.entries( oldRegistry ) ) {
+				if ( !getNpmPackageName( info ) ) {
+					process.stdout.write( `... ${ moduleName } is not an npm tarball, skipping.\n` );
+					continue;
+				}
+				const currentVersion = String( info.version );
+				const { versions } = await fetchNpmVersions( getNpmPackageName( info ) );
+				const compatibleVersion = getLatestCompatibleVersion( versions, currentVersion );
+				if ( compatibleVersion === currentVersion ) {
+					verbose( `... ${ moduleName } is already at the latest ^${ currentVersion } version` );
+				} else if ( await upgrade( oldRegistry, moduleName, compatibleVersion ) ) {
+					upgradedModuleNames.push( moduleName );
+				}
+			}
+		} else {
+			await upgrade( oldRegistry, moduleArg, args[ 2 ] );
+		}
 		action = 'update';
 	}
 	const registry = yaml.load( fs.readFileSync( REGISTRY_FILE, 'utf8' ) );
 	let modules;
-	if ( moduleArg === 'all' ) {
+	if ( upgradedModuleNames ) {
+		modules = Object.fromEntries( upgradedModuleNames.map( ( name ) => [ name, registry[ name ] ] ) );
+	} else if ( moduleArg === 'all' ) {
 		modules = registry;
 	} else if ( registry[ moduleArg ] ) {
 		modules = { [ moduleArg ]: registry[ moduleArg ] };
 	} else {
 		process.stderr.write( `Unknown module name.\n\nMust be one of:\n${ Object.keys( registry ).join( ', ' ) }.\n` );
 		return false;
+	}
+	if ( action === 'outdated' ) {
+		if ( moduleArg !== 'all' && !getNpmPackageName( registry[ moduleArg ] ) ) {
+			throw new Error( `Module '${ moduleArg }' is not an npm tarball.` );
+		}
+		await listOutdated( modules );
+		return true;
 	}
 
 	const tmpParentDir = fs.mkdtempSync( path.join( os.tmpdir(), 've-foreign-' ) );
