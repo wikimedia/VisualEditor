@@ -196,10 +196,10 @@ rangefix:
   authors: Ed Sanders and other contributors
   type: tar
   license: MIT
-  version: 0.3.1
+  version: 0.3.2
   homepage: https://github.com/edg2s/rangefix
-  src: https://registry.npmjs.org/rangefix/-/rangefix-0.3.1.tgz
-  integrity: sha512-lHnWE/9LnYkQvuk+oSpFVdhJWS5vvd+fXQHd02ulHLkHq3qzeXJPxCl2zWHhQUag4dWwIUz9JWNInaJAC/Byrg==
+  src: https://registry.npmjs.org/rangefix/-/rangefix-0.3.2.tgz
+  integrity: sha512-EUuiJMNnEoEi2VlMz9yvVb4OL37lvMHK3JmQGpvQUMqlFYjlKz7kTqfaH5ylcLgOj/+wSkV/Suh0+hNmyiaRzQ==
   dest:
     package/src/rangefix.js:
     package/{LICENSE.txt,README.md}:
