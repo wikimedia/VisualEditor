@@ -107,6 +107,8 @@ function writeOrVerify( moduleName, destDir, files ) {
 	const read = ( contents ) => Buffer.isBuffer( contents ) ? contents : fs.readFileSync( contents );
 
 	if ( action === 'update' ) {
+		verbose( `... emptying directory for ${ moduleName }` );
+		fs.rmSync( destDir, { recursive: true, force: true } );
 		for ( const [ dest, contents ] of files ) {
 			const to = path.join( destDir, dest );
 			verbose( `... writing ${ path.relative( LIB_DIR, to ) }` );
@@ -265,11 +267,6 @@ async function main() {
 			}
 
 			const destDir = path.join( LIB_DIR, moduleName );
-			if ( action === 'update' ) {
-				verbose( `... emptying directory for ${ moduleName }` );
-				fs.rmSync( destDir, { recursive: true, force: true } );
-			}
-
 			try {
 				if ( info.type === 'file' ) {
 					await handleTypeFile( moduleName, destDir, info );
