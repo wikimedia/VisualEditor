@@ -133,12 +133,22 @@ ve.ce.GeneratedContentNode.prototype.getRenderedDomElements = function ( domElem
 	);
 
 	if ( rendering.length ) {
-		// Span wrap root text nodes so they can be measured
 		rendering = rendering.map( ( node ) => {
+			// Span wrap root text nodes so they can be measured
 			if ( node.nodeType === Node.TEXT_NODE ) {
 				const span = document.createElement( 'span' );
 				span.appendChild( node );
 				return span;
+			}
+			// Wrap root non-HTML elements (e.g. MathML, SVG). They do not
+			// support contentEditable, so FocusableNode cannot make them read-only.
+			if (
+				node.nodeType === Node.ELEMENT_NODE &&
+				node.namespaceURI !== 'http://www.w3.org/1999/xhtml'
+			) {
+				const wrapper = doc.createElement( this.model.isContent() ? 'span' : 'div' );
+				wrapper.appendChild( node );
+				return wrapper;
 			}
 			return node;
 		} );

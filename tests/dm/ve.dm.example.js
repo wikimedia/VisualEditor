@@ -2044,6 +2044,103 @@ ve.dm.example.domToDataCases = {
 			{ type: '/internalList' }
 		]
 	},
+	'paragraph with inline generated content': {
+		body: '<p>a<b typeof="ve:StubInlineGeneratedContent">b</b>c</p>',
+		data: [
+			{ type: 'paragraph' },
+			'a',
+			{
+				type: 'stubInlineGeneratedContent',
+				attributes: { html: '<b typeof="ve:StubInlineGeneratedContent">b</b>' }
+			},
+			{ type: '/stubInlineGeneratedContent' },
+			'c',
+			{ type: '/paragraph' },
+			{ type: 'internalList' },
+			{ type: '/internalList' }
+		],
+		ceHtml: ve.dm.example.singleLine`
+			${ ve.dm.example.ceParagraph }
+				a<b typeof="ve:StubInlineGeneratedContent" class="ve-ce-leafNode">b</b>c
+			</p>
+		`
+	},
+	'paragraph with inline generated content with a MathML root': {
+		body: '<p>a<math typeof="ve:StubInlineGeneratedContent"><mi>b</mi></math>c</p>',
+		data: [
+			{ type: 'paragraph' },
+			'a',
+			{
+				type: 'stubInlineGeneratedContent',
+				attributes: { html: '<math typeof="ve:StubInlineGeneratedContent"><mi>b</mi></math>' }
+			},
+			{ type: '/stubInlineGeneratedContent' },
+			'c',
+			{ type: '/paragraph' },
+			{ type: 'internalList' },
+			{ type: '/internalList' }
+		],
+		ceHtml: ve.dm.example.singleLine`
+			${ ve.dm.example.ceParagraph }
+				a
+				<span class="ve-ce-leafNode">
+					<math typeof="ve:StubInlineGeneratedContent"><mi>b</mi></math>
+				</span>
+				c
+			</p>
+		`
+	},
+	'paragraph with inline generated content with a MathML root and an HTML sibling': {
+		body: '<p>a<math typeof="ve:StubInlineGeneratedContent" about="#stub1"><mi>b</mi></math><i about="#stub1">c</i>d</p>',
+		data: [
+			{ type: 'paragraph' },
+			'a',
+			{
+				type: 'stubInlineGeneratedContent',
+				attributes: { html: '<math typeof="ve:StubInlineGeneratedContent" about="#stub1"><mi>b</mi></math><i about="#stub1">c</i>' }
+			},
+			{ type: '/stubInlineGeneratedContent' },
+			'd',
+			{ type: '/paragraph' },
+			{ type: 'internalList' },
+			{ type: '/internalList' }
+		],
+		ceHtml: ve.dm.example.singleLine`
+			${ ve.dm.example.ceParagraph }
+				a
+				<span class="ve-ce-leafNode">
+					<math typeof="ve:StubInlineGeneratedContent" about="#stub1"><mi>b</mi></math>
+				</span>
+				<i about="#stub1" class="ve-ce-leafNode">c</i>
+				d
+			</p>
+		`
+	},
+	'block generated content with an SVG root': {
+		body: '<p>a</p><svg typeof="ve:StubGeneratedContent"><rect></rect></svg><p>b</p>',
+		data: [
+			{ type: 'paragraph' },
+			'a',
+			{ type: '/paragraph' },
+			{
+				type: 'stubGeneratedContent',
+				attributes: { html: '<svg typeof="ve:StubGeneratedContent"><rect></rect></svg>' }
+			},
+			{ type: '/stubGeneratedContent' },
+			{ type: 'paragraph' },
+			'b',
+			{ type: '/paragraph' },
+			{ type: 'internalList' },
+			{ type: '/internalList' }
+		],
+		ceHtml: ve.dm.example.singleLine`
+			${ ve.dm.example.ceParagraph }a</p>
+			<div class="ve-ce-leafNode">
+				<svg typeof="ve:StubGeneratedContent"><rect></rect></svg>
+			</div>
+			${ ve.dm.example.ceParagraph }b</p>
+		`
+	},
 	'annotated inline nodes': {
 		body: ve.dm.example.singleLine`
 			<p>
