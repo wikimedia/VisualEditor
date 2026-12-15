@@ -438,20 +438,10 @@ ve.ce.Surface.prototype.getOffsetFromCoords = function ( x, y ) {
 			// http://www.w3.org/TR/2009/WD-cssom-view-20090804/
 			const range = document.caretRangeFromPoint( x, y );
 			offset = ve.ce.getOffset( range.startContainer, range.startOffset );
-		} else if ( document.body.createTextRange ) {
-			// Trident
-			// http://msdn.microsoft.com/en-gb/library/ie/ms536632(v=vs.85).aspx
-			const textRange = document.body.createTextRange();
-			textRange.moveToPoint( x, y );
-			textRange.pasteHTML( '<span class="ve-ce-textRange-drop-marker">&nbsp;</span>' );
-			// eslint-disable-next-line no-jquery/no-global-selector
-			const $marker = $( '.ve-ce-textRange-drop-marker' );
-			offset = ve.ce.getOffset( $marker.get( 0 ), 0 );
-			$marker.remove();
 		}
 		return offset;
 	} catch ( e ) {
-		// Both ve.ce.getOffset and TextRange.moveToPoint can throw out of bounds exceptions
+		// ve.ce.getOffset can throw out of bounds exceptions
 		return -1;
 	}
 };
