@@ -423,7 +423,9 @@ ve.ce.TextState.prototype.getChangeTransaction = function ( prev, modelDoc, mode
 		ve.batchPush( newData, data );
 	}
 
-	if ( ve.init.target.constructor.static.annotateImportedData ) {
+	// Do not annotate data in a source mode document. A source mode document contains only
+	// plain text.
+	if ( !modelDoc.sourceMode && ve.init.target.constructor.static.annotateImportedData ) {
 		let annotate = false;
 		if ( newData.length >= ve.ce.TextState.static.pasteThresholds.characters ) {
 			annotate = true;

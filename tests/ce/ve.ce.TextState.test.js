@@ -162,6 +162,38 @@ QUnit.test( 'getChangeTransaction', ( assert ) => {
 			]
 		},
 		{
+			msg: `Simple insert with ${ charactersThreshold } characters in source mode is not annotated as IME paste`,
+			oldSourceText: 'quux',
+			oldInnerHtml: 'quux',
+			newInnerHtml: 'z'.repeat( charactersThreshold ),
+			annotateImportedData: true,
+			operations: [
+				{ type: 'retain', length: 1 },
+				{
+					type: 'replace',
+					remove: [ ...'quux' ],
+					insert: [ ...( 'z'.repeat( charactersThreshold ) ) ]
+				},
+				{ type: 'retain', length: 3 }
+			]
+		},
+		{
+			msg: `Simple insert with ${ wordbreaksThreshold } wordbreaks in source mode is not annotated as IME paste`,
+			oldSourceText: 'quux',
+			oldInnerHtml: 'quux',
+			newInnerHtml: 'foo '.repeat( wordbreaksThreshold ).slice( 0, -1 ),
+			annotateImportedData: true,
+			operations: [
+				{ type: 'retain', length: 1 },
+				{
+					type: 'replace',
+					remove: [ ...'quux' ],
+					insert: [ ...( 'foo '.repeat( wordbreaksThreshold ).slice( 0, -1 ) ) ]
+				},
+				{ type: 'retain', length: 3 }
+			]
+		},
+		{
 			msg: 'Insert at start of bold',
 			oldRawHtml: 'wx<b>y</b>',
 			oldInnerHtml: 'wx<b class="' + ve.dm.example.textStyleClasses + ' ve-ce-boldAnnotation">y</b>',
@@ -426,7 +458,12 @@ QUnit.test( 'getChangeTransaction', ( assert ) => {
 	];
 
 	cases.forEach( ( caseItem ) => {
-		const view = ve.test.utils.createSurfaceViewFromHtml( caseItem.oldRawHtml );
+		const view = caseItem.oldSourceText !== undefined ?
+			ve.test.utils.createSurfaceViewFromDocument(
+				ve.dm.sourceConverter.getModelFromSourceText( caseItem.oldSourceText ),
+				{ mode: 'source' }
+			) :
+			ve.test.utils.createSurfaceViewFromHtml( caseItem.oldRawHtml );
 		const target = view.getSurface().getTarget();
 		let wasAnnotatingImportedData;
 		if ( caseItem.annotateImportedData ) {
